@@ -1,0 +1,258 @@
+﻿{
+    "info":  {
+                 "name":  "Open-Meteo - Activity Ranking Exploration",
+                 "_postman_id":  "b7d8f7d2-5f7e-4f4e-9f1d-9f7b5f6d2a10",
+                 "description":  "Manual exploration calls for the take-home exercise. Includes geocoding, weather forecast, and marine forecast. Test locations: Vienna (AT), Cape Town (ZA), Johannesburg (ZA), Innsbruck (AT, ski). Also try broad geocoding queries like \u0027Austria\u0027 and \u0027South Africa\u0027.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "geocoding_base",
+                         "value":  "https://geocoding-api.open-meteo.com/v1"
+                     },
+                     {
+                         "key":  "forecast_base",
+                         "value":  "https://api.open-meteo.com/v1"
+                     },
+                     {
+                         "key":  "marine_base",
+                         "value":  "https://marine-api.open-meteo.com/v1"
+                     },
+                     {
+                         "key":  "name",
+                         "value":  "Vienna"
+                     },
+                     {
+                         "key":  "latitude",
+                         "value":  "48.2085"
+                     },
+                     {
+                         "key":  "longitude",
+                         "value":  "16.3721"
+                     },
+                     {
+                         "key":  "forecast_days",
+                         "value":  "7"
+                     },
+                     {
+                         "key":  "timezone",
+                         "value":  "auto"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "Geocoding - Search location by name",
+                     "request":  {
+                                     "method":  "GET",
+                                     "description":  "Resolve a place name to coordinates. Try name=Vienna, Cape Town, Johannesburg, Innsbruck, Austria, South Africa. Note: broad queries like \u0027Austria\u0027 can return the country and unrelated same-named places.",
+                                     "url":  {
+                                                 "raw":  "{{geocoding_base}}/search?name={{name}}\u0026count=5\u0026language=en\u0026format=json",
+                                                 "host":  [
+                                                              "{{geocoding_base}}"
+                                                          ],
+                                                 "path":  [
+                                                              "search"
+                                                          ],
+                                                 "query":  [
+                                                               {
+                                                                   "key":  "name",
+                                                                   "value":  "{{name}}"
+                                                               },
+                                                               {
+                                                                   "key":  "count",
+                                                                   "value":  "5"
+                                                               },
+                                                               {
+                                                                   "key":  "language",
+                                                                   "value":  "en"
+                                                               },
+                                                               {
+                                                                   "key":  "format",
+                                                                   "value":  "json"
+                                                               }
+                                                           ]
+                                             }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027status 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027has results or is empty object\u0027, function () { pm.expect(json).to.be.an(\u0027object\u0027); });",
+                                                                   "if (json.results \u0026\u0026 json.results.length) {",
+                                                                   "  pm.test(\u0027first result has lat/lon/name\u0027, function () {",
+                                                                   "    pm.expect(json.results[0]).to.have.property(\u0027latitude\u0027);",
+                                                                   "    pm.expect(json.results[0]).to.have.property(\u0027longitude\u0027);",
+                                                                   "    pm.expect(json.results[0]).to.have.property(\u0027name\u0027);",
+                                                                   "  });",
+                                                                   "  // Convenience: stash first result coords for forecast calls",
+                                                                   "  pm.collectionVariables.set(\u0027latitude\u0027, String(json.results[0].latitude));",
+                                                                   "  pm.collectionVariables.set(\u0027longitude\u0027, String(json.results[0].longitude));",
+                                                                   "  pm.collectionVariables.set(\u0027resolved_name\u0027, json.results[0].name);",
+                                                                   "  console.log(\u0027Resolved:\u0027, json.results[0].name, json.results[0].country, json.results[0].latitude, json.results[0].longitude);",
+                                                                   "}"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Forecast - 7 day daily (weather)",
+                     "request":  {
+                                     "method":  "GET",
+                                     "description":  "General daily forecast used for skiing/outdoor/indoor signals. Daily-only (no hourly) per scope decision.",
+                                     "url":  {
+                                                 "raw":  "{{forecast_base}}/forecast?latitude={{latitude}}\u0026longitude={{longitude}}\u0026daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,rain_sum,snowfall_sum,precipitation_hours,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration,uv_index_max\u0026forecast_days={{forecast_days}}\u0026timezone={{timezone}}",
+                                                 "host":  [
+                                                              "{{forecast_base}}"
+                                                          ],
+                                                 "path":  [
+                                                              "forecast"
+                                                          ],
+                                                 "query":  [
+                                                               {
+                                                                   "key":  "latitude",
+                                                                   "value":  "{{latitude}}"
+                                                               },
+                                                               {
+                                                                   "key":  "longitude",
+                                                                   "value":  "{{longitude}}"
+                                                               },
+                                                               {
+                                                                   "key":  "daily",
+                                                                   "value":  "weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,rain_sum,snowfall_sum,precipitation_hours,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration,uv_index_max"
+                                                               },
+                                                               {
+                                                                   "key":  "forecast_days",
+                                                                   "value":  "{{forecast_days}}"
+                                                               },
+                                                               {
+                                                                   "key":  "timezone",
+                                                                   "value":  "{{timezone}}"
+                                                               }
+                                                           ]
+                                             }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027status 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027has daily.time (7 days)\u0027, function () { pm.expect(json).to.have.property(\u0027daily\u0027); pm.expect(json.daily.time.length).to.eql(7); });",
+                                                                   "pm.test(\u0027has expected daily fields\u0027, function () { [\u0027temperature_2m_max\u0027,\u0027temperature_2m_min\u0027,\u0027snowfall_sum\u0027,\u0027precipitation_sum\u0027,\u0027wind_speed_10m_max\u0027,\u0027wind_gusts_10m_max\u0027,\u0027sunshine_duration\u0027,\u0027weather_code\u0027,\u0027precipitation_probability_max\u0027,\u0027uv_index_max\u0027].forEach(k =\u003e pm.expect(json.daily).to.have.property(k)); });",
+                                                                   "pm.test(\u0027daily-only (no hourly required)\u0027, function () { pm.expect(json.daily).to.be.an(\u0027object\u0027); });"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Marine - 7 day daily (waves)",
+                     "request":  {
+                                     "method":  "GET",
+                                     "description":  "Marine daily forecast used for surfing. Daily-only. NOTE: for landlocked locations this returns null/empty wave values (observed for Vienna, Johannesburg, Innsbruck, Zurich, Denver; also for inland points like Cape Town 20km inland). Coastal cities return real data (Cape Town, Sydney, Lisbon). This null is used as the surfing-not-applicable signal (see notes).",
+                                     "url":  {
+                                                 "raw":  "{{marine_base}}/marine?latitude={{latitude}}\u0026longitude={{longitude}}\u0026daily=wave_height_max,wave_direction_dominant,wave_period_max,wind_wave_height_max,swell_wave_height_max\u0026forecast_days={{forecast_days}}\u0026timezone={{timezone}}",
+                                                 "host":  [
+                                                              "{{marine_base}}"
+                                                          ],
+                                                 "path":  [
+                                                              "marine"
+                                                          ],
+                                                 "query":  [
+                                                               {
+                                                                   "key":  "latitude",
+                                                                   "value":  "{{latitude}}"
+                                                               },
+                                                               {
+                                                                   "key":  "longitude",
+                                                                   "value":  "{{longitude}}"
+                                                               },
+                                                               {
+                                                                   "key":  "daily",
+                                                                   "value":  "wave_height_max,wave_direction_dominant,wave_period_max,wind_wave_height_max,swell_wave_height_max"
+                                                               },
+                                                               {
+                                                                   "key":  "forecast_days",
+                                                                   "value":  "{{forecast_days}}"
+                                                               },
+                                                               {
+                                                                   "key":  "timezone",
+                                                                   "value":  "{{timezone}}"
+                                                               }
+                                                           ]
+                                             }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027status 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027has daily.time (7 days)\u0027, function () { pm.expect(json.daily.time.length).to.eql(7); });",
+                                                                   "const vals = json.daily.wave_height_max || [];",
+                                                                   "const hasData = vals.some(v =\u003e v !== null \u0026\u0026 v !== undefined);",
+                                                                   "pm.test(\u0027marine data may be null for landlocked/inland\u0027, function () { console.log(\u0027Marine data present:\u0027, hasData, \u0027sample:\u0027, vals.slice(0,3)); pm.expect(json).to.have.property(\u0027daily\u0027); });"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Geocoding - Broad query examples (Austria / South Africa)",
+                     "request":  {
+                                     "method":  "GET",
+                                     "description":  "Demonstrates ambiguity: \u0027Austria\u0027 returns the country (PCLI) but also places named Austria in MX/PH. \u0027South Africa\u0027 returns the country and other matches. The service should handle this (prefer populated place/city, or return disambiguation).",
+                                     "url":  {
+                                                 "raw":  "{{geocoding_base}}/search?name=Austria\u0026count=5\u0026language=en\u0026format=json",
+                                                 "host":  [
+                                                              "{{geocoding_base}}"
+                                                          ],
+                                                 "path":  [
+                                                              "search"
+                                                          ],
+                                                 "query":  [
+                                                               {
+                                                                   "key":  "name",
+                                                                   "value":  "Austria"
+                                                               },
+                                                               {
+                                                                   "key":  "count",
+                                                                   "value":  "5"
+                                                               },
+                                                               {
+                                                                   "key":  "language",
+                                                                   "value":  "en"
+                                                               },
+                                                               {
+                                                                   "key":  "format",
+                                                                   "value":  "json"
+                                                               }
+                                                           ]
+                                             }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027status 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027returns multiple results\u0027, function () { pm.expect(json.results.length).to.be.above(1); });",
+                                                                   "console.log(\u0027Results:\u0027, json.results.map(r =\u003e ({name:r.name, country:r.country, feature_code:r.feature_code, admin1:r.admin1})));"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 }
+             ]
+}
