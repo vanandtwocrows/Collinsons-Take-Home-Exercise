@@ -1,4 +1,5 @@
 import type { ActivityScore, ForecastDayMetrics } from './types';
+import { accountForMissing, r1OrNull } from './util';
 import {
   clamp,
   interp,
@@ -27,8 +28,8 @@ import {
 export function scoreSkiing(d: ForecastDayMetrics): ActivityScore {
   const snowCm = d.snowfallSum ?? 0;
   const tempMax = d.tempMax ?? d.tempMin ?? 20;
-  const wind = d.windMax ?? 0;
-  const gusts = d.gustsMax ?? 0;
+  const wind = d.windMax ?? 60;
+  const gusts = d.gustsMax ?? 100;
   const sunshine = d.sunshineHours ?? 0;
   const code = d.weatherCode ?? 0;
 
@@ -55,11 +56,16 @@ export function scoreSkiing(d: ForecastDayMetrics): ActivityScore {
   let score = clamp(snowPts + tempPts + windPts + condPts, 0, 100);
   if (snowCm === 0) score = Math.min(score, 19);
   score = Math.round(score);
+  score = accountForMissing(score, [
+    d.snowfallSum, d.tempMax ?? d.tempMin, d.windMax, d.gustsMax,
+    d.sunshineHours, d.weatherCode,
+  ]);
 
   const parts: string[] = [
-    snowCm > 0 ? `fresh snow ${r1(snowCm)} cm` : 'no fresh snow',
-    `max ${r1(tempMax)}°C`,
-    `wind ${r1(wind)} km/h`,
+    d.snowfallSum == null ? 'snowfall unknown' :
+      snowCm > 0 ? `fresh snow ${r1(snowCm)} cm` : 'no fresh snow',
+    `max ${d.tempMax == null && d.tempMin == null ? 'unknown' : r1(tempMax) + '°C'}`,
+    `wind ${d.windMax == null ? 'unknown' : r1(wind) + ' km/h'}`,
   ];
   if (isRain(code) && !isFreezingRain(code) && !isThunder(code)) parts.push('rain expected');
   if (isThunder(code)) parts.push('thunderstorm');
@@ -71,12 +77,12 @@ export function scoreSkiing(d: ForecastDayMetrics): ActivityScore {
     applicable: true,
     reason: parts.join(', '),
     metrics: {
-      snowfall_cm: r1(snowCm),
-      temperature_max_c: r1(tempMax),
-      wind_max_kmh: r1(wind),
-      wind_gusts_kmh: r1(gusts),
-      sunshine_hours: r1(sunshine),
-      weather_code: code,
+      snowfall_cm: r1OrNull(d.snowfallSum),
+      temperature_max_c: r1OrNull(d.tempMax ?? d.tempMin),
+      wind_max_kmh: r1OrNull(d.windMax),
+      wind_gusts_kmh: r1OrNull(d.gustsMax),
+      sunshine_hours: r1OrNull(d.sunshineHours),
+      weather_code: d.weatherCode,
     },
   };
 }

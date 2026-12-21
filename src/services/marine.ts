@@ -27,7 +27,9 @@ export function createMarineService(deps: ServiceDeps) {
     const cached = latestSnapshot(deps.db, locationId, 'marine');
     const nowIso = new Date().toISOString();
 
-    if (!deps.config.forceRefresh && cached && cached.status === 'ok' && cached.expires_at > nowIso) {
+    if (!deps.config.forceRefresh && cached && cached.status === 'ok' &&
+        cached.requested_lat === latitude && cached.requested_lon === longitude &&
+        cached.expires_at > nowIso) {
       return mapMarineDaily(JSON.parse(cached.payload_json));
     }
 

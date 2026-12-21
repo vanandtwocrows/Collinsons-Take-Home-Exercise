@@ -1,4 +1,5 @@
 import type { ActivityScore, ForecastDayMetrics, MarineDayMetrics } from './types';
+import { accountForMissing, r1OrNull } from './util';
 import { clamp, interp, isThunder, r1, ratingOf } from './util';
 
 /**
@@ -36,8 +37,8 @@ export function scoreSurfing(
   }
 
   const period = m?.wavePeriodMax ?? null;
-  const wind = d.windMax ?? 0;
-  const apparent = d.apparentMax ?? d.tempMax ?? 20;
+  const wind = d.windMax ?? 50;
+  const apparent = d.apparentMax ?? d.tempMax ?? -5;
   const code = d.weatherCode ?? 0;
 
   const wavePts = interp(waveHeight, [
@@ -45,7 +46,7 @@ export function scoreSurfing(
   ]);
   const periodPts =
     period == null
-      ? 8
+      ? 0
       : clamp(interp(period, [[0, 0], [5, 5], [6, 12], [8, 25], [14, 25], [20, 20]]), 0, 25);
   const windPts = clamp(interp(wind, [[0, 15], [20, 15], [35, 8], [50, 0]]), 0, 15);
   const comfortPts = clamp(
@@ -59,6 +60,9 @@ export function scoreSurfing(
   if (waveHeight < 0.4) score = Math.min(score, 19);
   if (waveHeight > 3.0) score = Math.min(score, 39);
   score = Math.round(score);
+  score = accountForMissing(score, [
+    waveHeight, period, d.windMax, d.apparentMax ?? d.tempMax, d.weatherCode,
+  ]);
 
   const periodText = period != null ? ` at ${r1(period)} s` : '';
   return {
@@ -66,14 +70,14 @@ export function scoreSurfing(
     score,
     rating: ratingOf(score),
     applicable: true,
-    reason: `waves ${r1(waveHeight)} m${periodText}, wind ${r1(wind)} km/h, apparent ${r1(apparent)}°C`,
+    reason: `waves ${r1(waveHeight)} m${periodText}, wind ${d.windMax == null ? 'unknown' : r1(wind) + ' km/h'}, apparent ${d.apparentMax == null && d.tempMax == null ? 'unknown' : r1(apparent) + '°C'}`,
     metrics: {
       wave_height_m: r1(waveHeight),
       wave_period_s: period != null ? r1(period) : null,
       wave_direction_deg: m?.waveDirectionDominant ?? null,
-      wind_max_kmh: r1(wind),
-      apparent_max_c: r1(apparent),
-      weather_code: code,
+      wind_max_kmh: r1OrNull(d.windMax),
+      apparent_max_c: r1OrNull(d.apparentMax ?? d.tempMax),
+      weather_code: d.weatherCode,
     },
   };
 }

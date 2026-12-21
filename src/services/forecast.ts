@@ -33,7 +33,9 @@ export function createForecastService(deps: ServiceDeps) {
     const cached = latestSnapshot(deps.db, locationId, 'forecast');
     const nowIso = new Date().toISOString();
 
-    if (!deps.config.forceRefresh && cached && cached.status === 'ok' && cached.expires_at > nowIso) {
+    if (!deps.config.forceRefresh && cached && cached.status === 'ok' &&
+        cached.requested_lat === latitude && cached.requested_lon === longitude &&
+        cached.expires_at > nowIso) {
       return mapForecastDaily(JSON.parse(cached.payload_json));
     }
 

@@ -1,4 +1,5 @@
 import type { ActivityScore, ForecastDayMetrics } from './types';
+import { accountForMissing, r1OrNull } from './util';
 import { clamp, interp, isFog, isRain, isSnowCode, isThunder, r1, ratingOf } from './util';
 
 /**
@@ -20,7 +21,7 @@ export function scoreIndoor(d: ForecastDayMetrics): ActivityScore {
   const precip = d.precipSum ?? 0;
   const apparent = d.apparentMax ?? d.tempMax ?? 20;
   const gusts = Math.max(d.gustsMax ?? 0, d.windMax ?? 0);
-  const sunshine = d.sunshineHours ?? 0;
+  const sunshine = d.sunshineHours ?? 14;
   const code = d.weatherCode ?? 0;
 
   const precipPts = clamp(
@@ -45,11 +46,14 @@ export function scoreIndoor(d: ForecastDayMetrics): ActivityScore {
   gloomPts = clamp(gloomPts, 0, 20);
 
   const raw = clamp(precipPts + thermalPts + windPts + gloomPts, 0, 100);
-  const score = Math.round(20 + 0.8 * raw);
+  const score = accountForMissing(Math.round(20 + 0.8 * raw), [
+    d.precipSum, d.apparentMax ?? d.tempMax, d.gustsMax ?? d.windMax,
+    d.sunshineHours, d.weatherCode,
+  ]);
 
   const reason =
     raw >= 50
-      ? `Poor outdoor weather (precip ${r1(precip)} mm, apparent ${r1(apparent)}°C) — good day to be indoors`
+      ? `Poor outdoor weather (precip ${d.precipSum == null ? 'unknown' : r1(precip) + ' mm'}, apparent ${d.apparentMax == null && d.tempMax == null ? 'unknown' : r1(apparent) + '°C'}) — good day to be indoors`
       : 'Outdoor weather looks reasonable — indoor sightseeing less compelling';
 
   return {
@@ -59,11 +63,11 @@ export function scoreIndoor(d: ForecastDayMetrics): ActivityScore {
     applicable: true,
     reason,
     metrics: {
-      precipitation_mm: r1(precip),
-      apparent_max_c: r1(apparent),
-      wind_gusts_kmh: r1(gusts),
-      sunshine_hours: r1(sunshine),
-      weather_code: code,
+      precipitation_mm: r1OrNull(d.precipSum),
+      apparent_max_c: r1OrNull(d.apparentMax ?? d.tempMax),
+      wind_gusts_kmh: r1OrNull(d.gustsMax ?? d.windMax),
+      sunshine_hours: r1OrNull(d.sunshineHours),
+      weather_code: d.weatherCode,
     },
   };
 }

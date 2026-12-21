@@ -44,6 +44,7 @@ export interface SearchCacheRow {
 /**
  * Insert or find a row in `locations` for a geocoding result.
  * Dedups by provider id when present, otherwise by name + coordinates.
+ * Refreshes the stored details when an existing location is found.
  */
 export function upsertLocation(
   db: Database.Database,
@@ -58,7 +59,23 @@ export function upsertLocation(
           .prepare('SELECT id FROM locations WHERE provider_location_id = ?')
           .get(geo.id) as { id: number } | undefined)
       : undefined;
-  if (byProvider) return byProvider.id;
+  const refresh = (id: number): number => {
+    db.prepare(`
+      UPDATE locations SET
+        provider_location_id = ?, query_normalized = ?, name = ?, country = ?,
+        country_code = ?, latitude = ?, longitude = ?, timezone = ?,
+        elevation = ?, feature_code = ?, population = ?, raw_json = ?,
+        fetched_at = ?, expires_at = ?
+      WHERE id = ?
+    `).run(
+      geo.id ?? null, queryNormalized, geo.name, geo.country ?? null,
+      geo.country_code ?? null, geo.latitude, geo.longitude, geo.timezone ?? null,
+      geo.elevation ?? null, geo.feature_code ?? null, geo.population ?? null,
+      JSON.stringify(geo), fetchedAtIso, expiresAtIso, id,
+    );
+    return id;
+  };
+  if (byProvider) return refresh(byProvider.id);
 
   const byCoords = db
     .prepare(
@@ -66,7 +83,7 @@ export function upsertLocation(
        WHERE name = ? AND ABS(latitude - ?) < 0.0001 AND ABS(longitude - ?) < 0.0001`,
     )
     .get(geo.name, geo.latitude, geo.longitude) as { id: number } | undefined;
-  if (byCoords) return byCoords.id;
+  if (byCoords) return refresh(byCoords.id);
 
   const info = db
     .prepare(

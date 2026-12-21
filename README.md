@@ -145,6 +145,11 @@ scenario tests are deterministic — re-record with `postman/` collection calls 
 
 See `docs/implementation-plan.md` for the full plan, architecture and decision log.
 
+## Working transcripts
+
+- [Original OpenCode chat transcript](docs/OpenCode%20chat%20transcript.json)
+- [Follow-up chat transcript v2](docs/Follow-up%20chat%20transcript%20v2.md), covering the review and subsequent improvements.
+
 ## Attribution
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0; free tier is

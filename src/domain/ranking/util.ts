@@ -3,6 +3,12 @@
 export const clamp = (v: number, lo: number, hi: number): number =>
   Math.min(hi, Math.max(lo, v));
 
+/** Discount a score in proportion to the inputs actually available. */
+export function accountForMissing(score: number, inputs: Array<number | null>): number {
+  const available = inputs.filter((value) => value != null && Number.isFinite(value)).length;
+  return Math.round(score * (available / inputs.length));
+}
+
 /**
  * Piecewise-linear interpolation over sorted [x, y] points.
  * Values beyond the ends are clamped to the end y's.
@@ -29,6 +35,8 @@ export function ratingOf(score: number | null) {
 
 /** Round to 1 decimal for display in metrics/reasons. */
 export const r1 = (n: number): number => Math.round(n * 10) / 10;
+
+export const r1OrNull = (n: number | null): number | null => n == null ? null : r1(n);
 
 /* WMO weather-code predicates (https://open-meteo.com/en/docs) */
 

@@ -1,4 +1,5 @@
 import type { ActivityScore, ForecastDayMetrics } from './types';
+import { accountForMissing, r1OrNull } from './util';
 import {
   clamp,
   interp,
@@ -22,12 +23,12 @@ import {
  * Caps: thunderstorms cap the day at POOR (safety); >10 mm rain caps at 25.
  */
 export function scoreOutdoor(d: ForecastDayMetrics): ActivityScore {
-  const precip = d.precipSum ?? 0;
-  const prob = d.precipProbMax ?? 0;
-  const hours = d.precipHours ?? 0;
-  const apparent = d.apparentMax ?? d.tempMax ?? 20;
-  const wind = d.windMax ?? 0;
-  const gusts = d.gustsMax ?? 0;
+  const precip = d.precipSum ?? 20;
+  const prob = d.precipProbMax ?? 100;
+  const hours = d.precipHours ?? 10;
+  const apparent = d.apparentMax ?? d.tempMax ?? -10;
+  const wind = d.windMax ?? 50;
+  const gusts = d.gustsMax ?? 100;
   const sunshine = d.sunshineHours ?? 0;
   const code = d.weatherCode ?? 0;
 
@@ -58,11 +59,15 @@ export function scoreOutdoor(d: ForecastDayMetrics): ActivityScore {
   let score = Math.round(clamp(precipPts + thermalPts + windPts + skyPts, 0, 100));
   if (isThunder(code)) score = Math.min(score, 19);
   if (precip > 10) score = Math.min(score, 25);
+  score = accountForMissing(score, [
+    d.precipSum, d.precipProbMax, d.precipHours, d.apparentMax ?? d.tempMax,
+    d.windMax, d.gustsMax, d.sunshineHours, d.weatherCode,
+  ]);
 
   const parts: string[] = [
-    `precip ${r1(precip)} mm (${Math.round(prob)}% chance)`,
-    `apparent max ${r1(apparent)}°C`,
-    `${r1(sunshine)}h sunshine`,
+    `precip ${d.precipSum == null ? 'unknown' : r1(precip) + ' mm'}`,
+    `apparent max ${d.apparentMax == null && d.tempMax == null ? 'unknown' : r1(apparent) + '°C'}`,
+    `sunshine ${d.sunshineHours == null ? 'unknown' : r1(sunshine) + 'h'}`,
   ];
   if (isThunder(code)) parts.push('thunderstorm');
 
@@ -73,14 +78,14 @@ export function scoreOutdoor(d: ForecastDayMetrics): ActivityScore {
     applicable: true,
     reason: parts.join(', '),
     metrics: {
-      precipitation_mm: r1(precip),
-      precipitation_probability_pct: Math.round(prob),
-      precipitation_hours: r1(hours),
-      apparent_max_c: r1(apparent),
-      wind_max_kmh: r1(wind),
-      wind_gusts_kmh: r1(gusts),
-      sunshine_hours: r1(sunshine),
-      weather_code: code,
+      precipitation_mm: r1OrNull(d.precipSum),
+      precipitation_probability_pct: d.precipProbMax == null ? null : Math.round(d.precipProbMax),
+      precipitation_hours: r1OrNull(d.precipHours),
+      apparent_max_c: r1OrNull(d.apparentMax ?? d.tempMax),
+      wind_max_kmh: r1OrNull(d.windMax),
+      wind_gusts_kmh: r1OrNull(d.gustsMax),
+      sunshine_hours: r1OrNull(d.sunshineHours),
+      weather_code: d.weatherCode,
     },
   };
 }
